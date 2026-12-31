@@ -155,9 +155,12 @@ public partial class eadmin_GerateQuareCode : System.Web.UI.Page
         if (!string.Equals(Path.GetFileName(verificationPath), "imagetake.aspx", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Certificate verification page path is invalid.");
 
-        UriBuilder siteOrigin = new UriBuilder(Request.Url.Scheme, Request.Url.Host, Request.Url.Port);
-        string urlss = siteOrigin.Uri.GetLeftPart(UriPartial.Authority)
-            + verificationPath
+        string host = Request.Url.Host.ToLowerInvariant();
+        if (host.IndexOf(':') >= 0 && !host.StartsWith("[", StringComparison.Ordinal))
+            host = "[" + host + "]";
+        string port = Request.Url.IsDefaultPort ? "" : ":" + Request.Url.Port.ToString();
+        string urlss = Request.Url.Scheme.ToLowerInvariant() + "://" + host + port
+            + verificationPath.ToLowerInvariant()
             + "?slider=" + Uri.EscapeDataString(crNo);
 
         Uri qrTarget;
@@ -179,7 +182,7 @@ public partial class eadmin_GerateQuareCode : System.Web.UI.Page
         string qrDirectory = Server.MapPath("~/eadmin/qrimg/");
         string qrFilePath = Path.Combine(qrDirectory, safeFileName);
         byte[] qrPngBytes;
-        using (Bitmap bitMap = qrCode.GetGraphic(12))
+        using (Bitmap bitMap = qrCode.GetGraphic(20))
         {
             using (MemoryStream ms = new MemoryStream())
             {

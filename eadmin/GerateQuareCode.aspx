@@ -141,7 +141,7 @@
                                                                        
                                                                 <td><asp:CheckBox ID="sliderid" runat="server" Text='<%# Eval("id") %>' onclick="updateQRSelectionCount();" /></td>
                                                                 <td>
-                                                                    <img width="150px" height="150px" class="img-responsive" style="object-fit:contain;" src='<%# GetQRImageUrl(Convert.ToString(Eval("imagename"))) %>' /></td>
+                                                                    <img width="150" height="150" class="img-responsive" style="width:150px;height:150px;max-width:100%;object-fit:contain;" src='<%# GetQRImageUrl(Convert.ToString(Eval("imagename"))) %>' /></td>
 
                                                                           <td>
                                                                          <img width="150px" height="70px" class="img-responsive" src="slider/<%#Eval("imagename") %>" /></td>
