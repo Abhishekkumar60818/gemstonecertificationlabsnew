@@ -139,12 +139,28 @@ public class SliderData
 
     public DataSet GetSliderByImageName(string imageName)
     {
+        DataSet ds = FindSliderByImageName(imageName);
+        if (ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
+            return ds;
+
+        // Some QR scanners or previously encoded links can leave %28/%29 in
+        // the query value after ASP.NET has already decoded the query string.
+        // Retry once with URI decoding so GCL100%289%29.png resolves to the
+        // same stored filename as GCL100(9).png. Do not convert '+' to space.
+        string decodedImageName = Uri.UnescapeDataString(imageName ?? "");
+        if (string.Equals(decodedImageName, imageName, StringComparison.Ordinal))
+            return ds;
+
+        return FindSliderByImageName(decodedImageName);
+    }
+
+    private DataSet FindSliderByImageName(string imageName)
+    {
         List<MySqlParameter> param = new List<MySqlParameter>();
-        param.Add(new MySqlParameter("@imagename", imageName));
+        param.Add(new MySqlParameter("@imagename", imageName ?? ""));
         Connection connect = new Connection();
         DataSet ds = connect.GetDataset("SELECT * FROM slider WHERE imagename=@imagename", param);
         connect.Dispose();
-        connect = null;
         return ds;
     }
 

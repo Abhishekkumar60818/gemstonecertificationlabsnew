@@ -33,7 +33,7 @@ public partial class Certificate : System.Web.UI.Page
         }
         else
         {
-            Response.Redirect("imagetake.aspx?slider=" + Server.UrlEncode(dsSt.Tables[0].Rows[0]["imagename"].ToString()), false);
+            Response.Redirect("imagetake.aspx?slider=" + Uri.EscapeDataString(dsSt.Tables[0].Rows[0]["imagename"].ToString()), false);
             Context.ApplicationInstance.CompleteRequest();
         }
     }

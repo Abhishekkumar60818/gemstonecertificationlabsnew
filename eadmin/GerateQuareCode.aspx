@@ -117,7 +117,7 @@
                                                                 <th>QR Code </th>
                                                                  <th>Certificate</th>
                                                                   <th>Certificate No</th>
-                                                                <th>Download</th>
+                                                                <th>QR Actions</th>
                                                             </tr>
                                                         </thead>
 
@@ -127,7 +127,7 @@
                                                                 <th>QR Code </th>
                                                                  <th>Certificate</th>
                                                                 <th>Certificate No</th>
-                                                                <th>Download</th>
+                                                                <th>QR Actions</th>
                                                             </tr>
                                                         </tfoot>
 
@@ -138,7 +138,7 @@
                                                                        
                                                                 <td><asp:CheckBox ID="sliderid" runat="server" Text='<%# Eval("id") %>' /></td>
                                                                 <td>
-                                                                    <img width="150px" height="70px" class="img-responsive" src="qrimg/<%#Eval("imagename") %>" /></td>
+                                                                    <img width="150px" height="70px" class="img-responsive" src='<%# GetQRImageUrl(Convert.ToString(Eval("imagename"))) %>' /></td>
 
                                                                           <td>
                                                                          <img width="150px" height="70px" class="img-responsive" src="slider/<%#Eval("imagename") %>" /></td>
@@ -149,7 +149,9 @@
                                                                         </td>
                                                               
                                                                         <td>
-                                                                            <a href="qrimg/<%#Eval("link")  %>" download> Download</a>
+                                                                            <a href='<%# GetQRImageUrl(Convert.ToString(Eval("imagename"))) %>' download> Download</a>
+                                                                            <asp:LinkButton ID="btnRegenerateQR" runat="server" Text="Regenerate QR"
+                                                                                CommandName="RegenerateQR" CommandArgument='<%# Eval("imagename") %>' CausesValidation="false" />
                                                                         </td>
                                                                
                                                                     </tr>

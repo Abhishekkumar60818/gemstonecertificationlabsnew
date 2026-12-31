@@ -152,7 +152,9 @@ public partial class eadmin_GerateQuareCode : System.Web.UI.Page
     public void GenrateQuareCode(string crNo)
     {
         QRCodeGenerator qrGenerator = new QRCodeGenerator();
-        string urlss = "http://gemstonecertificationlabs.com/imagetake.aspx?slider=" + Server.UrlEncode(crNo);
+        string urlss = Request.Url.GetLeftPart(UriPartial.Authority)
+            + ResolveUrl("~/imagetake.aspx")
+            + "?slider=" + Uri.EscapeDataString(crNo);
         QRCodeGenerator.QRCode qrCode = qrGenerator.CreateQrCode(urlss, QRCodeGenerator.ECCLevel.L);
         System.Web.UI.WebControls.Image imgBarCode = new System.Web.UI.WebControls.Image();
         imgBarCode.Height = 200;
@@ -177,7 +179,7 @@ public partial class eadmin_GerateQuareCode : System.Web.UI.Page
                 // bitMap.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
                 //byte[] byteImage = ms.ToArray();
                 System.Drawing.Image img = System.Drawing.Image.FromStream(ms);
-                img.Save(Server.MapPath("qrimg/") + crNo , System.Drawing.Imaging.ImageFormat.Png);
+                img.Save(Server.MapPath("qrimg/") + crNo, System.Drawing.Imaging.ImageFormat.Png);
                 // imgBarCode.ImageUrl = "data:image/png;base64," + Convert.ToBase64String(byteImage);
 
 
@@ -195,6 +197,14 @@ public partial class eadmin_GerateQuareCode : System.Web.UI.Page
         }
     }
 
+    protected string GetQRImageUrl(string imageName)
+    {
+        string safeName = Path.GetFileName(imageName ?? "");
+        string filePath = Server.MapPath("~/eadmin/qrimg/" + safeName);
+        string version = File.Exists(filePath) ? File.GetLastWriteTimeUtc(filePath).Ticks.ToString() : DateTime.UtcNow.Ticks.ToString();
+        return ResolveUrl("~/eadmin/qrimg/" + Uri.EscapeDataString(safeName)) + "?v=" + version;
+    }
+
 
 
     private void reset()
@@ -204,6 +214,22 @@ public partial class eadmin_GerateQuareCode : System.Web.UI.Page
     }
     protected void rpProduct_ItemCommand(object source, RepeaterCommandEventArgs e)
     {
+        if (e.CommandName == "RegenerateQR")
+        {
+            string imageName = Convert.ToString(e.CommandArgument);
+            if (!string.IsNullOrWhiteSpace(imageName) && imageName == Path.GetFileName(imageName))
+            {
+                GenrateQuareCode(imageName);
+                ShowMessage("QR code regenerated for " + imageName);
+                BindData();
+            }
+            else
+            {
+                ShowError("Invalid certificate filename.");
+            }
+            return;
+        }
+
         updatePanel.Visible = true;
         viewPanel.Visible = false;
         SliderData sdata = new SliderData(int.Parse(e.CommandArgument.ToString()));
@@ -362,6 +388,12 @@ public partial class eadmin_GerateQuareCode : System.Web.UI.Page
     {
         string js = "alert('" + msg.Replace("'", "\\'").Replace("\r", " ").Replace("\n", " ") + "');";
         ClientScript.RegisterStartupScript(this.GetType(), "apperror", js, true);
+    }
+
+    private void ShowMessage(string msg)
+    {
+        string safeMessage = msg.Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", " ").Replace("\n", " ");
+        ClientScript.RegisterStartupScript(GetType(), "qrregenerated", "alert('" + safeMessage + "');", true);
     }
 
     private string SanitizeFileName(string name)
