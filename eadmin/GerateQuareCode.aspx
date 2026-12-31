@@ -100,6 +100,9 @@
                                             <div class="panel-body">
                                                 <div class="dataTables_wrapper">
                                                     <div class="dataTables_length" style="margin-bottom:10px;">
+                                                        <asp:Button ID="btnRegenerateSelected" runat="server" Text="Regenerate Selected QR Codes"
+                                                            CssClass="btn btn-warning" OnClick="btnRegenerateSelected_Click" CausesValidation="false" />
+                                                        <span id="selectedQrCount" style="margin-left:10px; font-weight:bold;">0 selected</span>
                                                         <label>Show
                                                             <asp:DropDownList ID="ddlPageSize" runat="server" CssClass="form-control input-sm" AutoPostBack="true" OnSelectedIndexChanged="ddlPageSize_SelectedIndexChanged">
                                                                 <asp:ListItem Text="10" Value="10" />
@@ -113,7 +116,7 @@
                                                     <table id="example" class="table table-striped table-bordered serverpaged" cellspacing="0" width="100%">
                                                         <thead>
                                                             <tr>
-                                                               <th>S.No</th>
+                                                               <th><label><input id="selectAllQR" type="checkbox" onclick="toggleAllQR(this)" /> Select all</label></th>
                                                                 <th>QR Code </th>
                                                                  <th>Certificate</th>
                                                                   <th>Certificate No</th>
@@ -123,7 +126,7 @@
 
                                                         <tfoot>
                                                             <tr>
-                                                                <th>S.No</th>
+                                                                <th>Select</th>
                                                                 <th>QR Code </th>
                                                                  <th>Certificate</th>
                                                                 <th>Certificate No</th>
@@ -136,7 +139,7 @@
                                                                 <ItemTemplate>
                                                                     <tr>
                                                                        
-                                                                <td><asp:CheckBox ID="sliderid" runat="server" Text='<%# Eval("id") %>' /></td>
+                                                                <td><asp:CheckBox ID="sliderid" runat="server" Text='<%# Eval("id") %>' onclick="updateQRSelectionCount();" /></td>
                                                                 <td>
                                                                     <img width="150px" height="70px" class="img-responsive" src='<%# GetQRImageUrl(Convert.ToString(Eval("imagename"))) %>' /></td>
 
@@ -333,5 +336,34 @@
             </div>
         </div>
     </div>
+    <script type="text/javascript">
+        function getQRCheckboxes() {
+            return document.querySelectorAll("input[type='checkbox'][id*='sliderid']");
+        }
+
+        function updateQRSelectionCount() {
+            var boxes = getQRCheckboxes();
+            var selected = 0;
+            for (var i = 0; i < boxes.length; i++) {
+                if (boxes[i].checked) selected++;
+            }
+            var count = document.getElementById("selectedQrCount");
+            if (count) count.textContent = selected + " selected";
+
+            var selectAll = document.getElementById("selectAllQR");
+            if (selectAll) {
+                selectAll.checked = boxes.length > 0 && selected === boxes.length;
+                selectAll.indeterminate = selected > 0 && selected < boxes.length;
+            }
+        }
+
+        function toggleAllQR(source) {
+            var boxes = getQRCheckboxes();
+            for (var i = 0; i < boxes.length; i++) boxes[i].checked = source.checked;
+            updateQRSelectionCount();
+        }
+
+        updateQRSelectionCount();
+    </script>
 </asp:Content>
 

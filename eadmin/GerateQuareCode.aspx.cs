@@ -245,6 +245,56 @@ public partial class eadmin_GerateQuareCode : System.Web.UI.Page
     {
 
     }
+
+    protected void btnRegenerateSelected_Click(object sender, EventArgs e)
+    {
+        int selectedCount = 0;
+        int regeneratedCount = 0;
+        List<string> failures = new List<string>();
+
+        foreach (RepeaterItem item in rpSilder.Items)
+        {
+            CheckBox checkbox = item.FindControl("sliderid") as CheckBox;
+            int id;
+            bool isChecked = checkbox != null && (checkbox.Checked || !string.IsNullOrEmpty(Request.Form[checkbox.UniqueID]));
+            if (!isChecked || !int.TryParse(checkbox.Text, out id))
+                continue;
+
+            selectedCount++;
+            try
+            {
+                SliderData slider = new SliderData(id);
+                string imageName = slider.ImageName;
+                if (string.IsNullOrWhiteSpace(imageName)
+                    || imageName != Path.GetFileName(imageName)
+                    || !string.Equals(Path.GetExtension(imageName), ".png", StringComparison.OrdinalIgnoreCase))
+                {
+                    failures.Add("ID " + id + ": invalid certificate filename");
+                    continue;
+                }
+
+                GenrateQuareCode(imageName);
+                regeneratedCount++;
+            }
+            catch
+            {
+                failures.Add("ID " + id + ": generation failed");
+            }
+        }
+
+        BindData();
+        if (selectedCount == 0)
+        {
+            ShowError("Select at least one certificate on this page.");
+            return;
+        }
+
+        string result = regeneratedCount + " of " + selectedCount + " selected QR code(s) regenerated.";
+        if (failures.Count > 0)
+            result += " Failed: " + string.Join(", ", failures.ToArray());
+        ShowMessage(result);
+    }
+
     protected void btnUpdate_Click(object sender, EventArgs e)
     {
         try
