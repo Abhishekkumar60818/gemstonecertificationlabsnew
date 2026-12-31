@@ -151,49 +151,54 @@ public partial class eadmin_GerateQuareCode : System.Web.UI.Page
 
     public void GenrateQuareCode(string crNo)
     {
-        QRCodeGenerator qrGenerator = new QRCodeGenerator();
-        string urlss = Request.Url.GetLeftPart(UriPartial.Authority)
-            + ResolveUrl("~/imagetake.aspx")
+        string verificationPath = ResolveUrl("~/imagetake.aspx");
+        if (!string.Equals(Path.GetFileName(verificationPath), "imagetake.aspx", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Certificate verification page path is invalid.");
+
+        UriBuilder siteOrigin = new UriBuilder(Request.Url.Scheme, Request.Url.Host, Request.Url.Port);
+        string urlss = siteOrigin.Uri.GetLeftPart(UriPartial.Authority)
+            + verificationPath
             + "?slider=" + Uri.EscapeDataString(crNo);
-        QRCodeGenerator.QRCode qrCode = qrGenerator.CreateQrCode(urlss, QRCodeGenerator.ECCLevel.L);
-        System.Web.UI.WebControls.Image imgBarCode = new System.Web.UI.WebControls.Image();
-        imgBarCode.Height = 200;
-        imgBarCode.Width = 200;
-        imgBarCode.BorderWidth = 4;
-        using (Bitmap bitMap = qrCode.GetGraphic(20))
+
+        Uri qrTarget;
+        if (!Uri.TryCreate(urlss, UriKind.Absolute, out qrTarget)
+            || qrTarget.Port != Request.Url.Port
+            || !string.Equals(qrTarget.Host, Request.Url.Host, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(qrTarget.AbsolutePath, verificationPath, StringComparison.OrdinalIgnoreCase)
+            || !string.IsNullOrEmpty(qrTarget.Fragment))
+            throw new InvalidOperationException("Generated QR URL failed validation.");
+
+        QRCodeGenerator qrGenerator = new QRCodeGenerator();
+        QRCodeGenerator.QRCode qrCode = qrGenerator.CreateQrCode(urlss, QRCodeGenerator.ECCLevel.Q);
+        string safeFileName = Path.GetFileName(crNo ?? "");
+        if (string.IsNullOrWhiteSpace(safeFileName)
+            || !string.Equals(safeFileName, crNo, StringComparison.Ordinal)
+            || !string.Equals(Path.GetExtension(safeFileName), ".png", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Invalid certificate filename for QR generation.");
+
+        string qrDirectory = Server.MapPath("~/eadmin/qrimg/");
+        string qrFilePath = Path.Combine(qrDirectory, safeFileName);
+        byte[] qrPngBytes;
+        using (Bitmap bitMap = qrCode.GetGraphic(12))
         {
             using (MemoryStream ms = new MemoryStream())
             {
                 bitMap.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
-                byte[] byteImage = ms.ToArray();
-                imgBarCode.ImageUrl = "data:image/png;base64," + Convert.ToBase64String(byteImage);
-               // myimg.Src = imgBarCode.ImageUrl;
-                string base64 = Convert.ToBase64String(byteImage);
-
-
-                //string filePath = "~/eadmin/qrimg/" + crNo + ".png";
-                //File.WriteAllBytes(HttpContext.Current.Server.MapPath(filePath), byteImage);
-
-
-
-                // bitMap.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
-                //byte[] byteImage = ms.ToArray();
-                System.Drawing.Image img = System.Drawing.Image.FromStream(ms);
-                img.Save(Server.MapPath("qrimg/") + crNo, System.Drawing.Imaging.ImageFormat.Png);
-                // imgBarCode.ImageUrl = "data:image/png;base64," + Convert.ToBase64String(byteImage);
-
-
-                //File.WriteAllBytes(Server.MapPath(filePath), bytes);
-                //byte[] imagebytes = Convert.FromBase64String(base64);
-                //iTextSharp.text.Image image = iTextSharp.text.Image.GetInstance(imagebytes);
-                //iTextSharp.text.Image watermarkQR1 = iTextSharp.text.Image.GetInstance(image);
-                //watermarkQR1.SaveAs(HttpContext.Current.Server.MapPath("~/eadmin/qrimg/" + crNo + ".png"));
-                //watermarkQR1.ScaleAbsoluteHeight(150);
-                //watermarkQR1.ScaleAbsoluteWidth(150);
-                //watermarkQR1.SetAbsolutePosition(430, 600);
-                // watermarkQR.Width = 200;
-
+                qrPngBytes = ms.ToArray();
             }
+        }
+
+        try
+        {
+            File.WriteAllBytes(qrFilePath, qrPngBytes);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            throw new InvalidOperationException("The web server account needs Modify permission on eadmin/qrimg to regenerate QR images.", ex);
+        }
+        catch (IOException ex)
+        {
+            throw new InvalidOperationException("The QR image could not be replaced. Check that eadmin/qrimg is writable and the target PNG is not locked.", ex);
         }
     }
 
@@ -219,9 +224,16 @@ public partial class eadmin_GerateQuareCode : System.Web.UI.Page
             string imageName = Convert.ToString(e.CommandArgument);
             if (!string.IsNullOrWhiteSpace(imageName) && imageName == Path.GetFileName(imageName))
             {
-                GenrateQuareCode(imageName);
-                ShowMessage("QR code regenerated for " + imageName);
-                BindData();
+                try
+                {
+                    GenrateQuareCode(imageName);
+                    BindData();
+                    ShowMessage("QR code regenerated for " + imageName);
+                }
+                catch (Exception ex)
+                {
+                    ShowError("QR regeneration failed: " + ex.Message);
+                }
             }
             else
             {

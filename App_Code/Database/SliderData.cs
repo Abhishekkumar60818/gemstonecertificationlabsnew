@@ -143,6 +143,16 @@ public class SliderData
         if (ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
             return ds;
 
+        // Recover the common QR read error where the 'n' in .png is read as '~'.
+        // Only redirect to a real exact .png record; keep the normal exact lookup first.
+        if (!string.IsNullOrEmpty(imageName)
+            && imageName.EndsWith(".p~g", StringComparison.OrdinalIgnoreCase))
+        {
+            DataSet correctedPngName = FindSliderByImageName(imageName.Substring(0, imageName.Length - 4) + ".png");
+            if (correctedPngName.Tables.Count > 0 && correctedPngName.Tables[0].Rows.Count > 0)
+                return correctedPngName;
+        }
+
         // Some QR scanners or previously encoded links can leave %28/%29 in
         // the query value after ASP.NET has already decoded the query string.
         // Retry once with URI decoding so GCL100%289%29.png resolves to the
